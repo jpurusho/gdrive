@@ -443,10 +443,12 @@ export function registerIpcHandlers(): void {
           }).on('error', reject).on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
         });
 
-      // Follow one redirect (GitHub sends a 302 to the CDN asset URL)
+      // Follow redirects (GitHub → CDN may chain multiple 301/302s)
       let resp = await fetchUrl('https://github.com/jpurusho/gdrive/releases/latest/download/latest-mac.yml');
-      if ((resp.status === 301 || resp.status === 302) && resp.location) {
+      let redirects = 0;
+      while ((resp.status === 301 || resp.status === 302) && resp.location && redirects < 5) {
         resp = await fetchUrl(resp.location);
+        redirects++;
       }
       console.log(`[Update] latest-mac.yml fetch: ${resp.status}`);
       if (resp.status !== 200) throw new Error(`HTTP ${resp.status}`);
